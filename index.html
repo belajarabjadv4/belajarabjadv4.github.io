@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pengenalan Abjad Interaktif</title>
+    <!-- Menggunakan Tailwind CSS untuk styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Menggunakan Google Fonts (Nunito sangat ramah untuk anak-anak dan disleksia ringan) -->
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome untuk Icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0fdf4; /* Warna hijau pastel lembut */
+            background-image: radial-gradient(#bbf7d0 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+        
+        /* Animasi pop-up saat huruf berganti */
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .animate-pop {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+
+        /* Efek hover untuk tombol abjad */
+        .letter-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        .letter-btn:hover {
+            transform: translateY(-3px) scale(1.1);
+        }
+        .letter-btn.active {
+            background-color: #3b82f6;
+            color: white;
+            transform: scale(1.1);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between text-gray-800 p-4 sm:p-8">
+
+    <!-- Header -->
+    <header class="w-full max-w-4xl text-center mb-6">
+        <h1 class="text-3xl sm:text-4xl font-black text-emerald-600 drop-shadow-sm border-b-4 border-emerald-200 inline-block pb-2">
+            🌟 Mari Belajar Abjad! 🌟
+        </h1>
+        <p class="text-lg text-emerald-700 mt-2 font-bold">Tekan tombol suara untuk mendengar cara membacanya</p>
+    </header>
+
+    <!-- Area Konten Utama -->
+    <main class="flex-1 flex flex-col items-center justify-center w-full max-w-4xl relative">
+        
+        <!-- Kartu Abjad -->
+        <div id="card-container" class="bg-white rounded-3xl shadow-2xl p-8 sm:p-12 w-full max-w-md flex flex-col items-center text-center relative border-8 border-yellow-300 animate-pop">
+            
+            <!-- Tombol Suara (Audio) -->
+            <button onclick="playCurrentAudio()" class="absolute top-4 right-4 bg-blue-100 hover:bg-blue-200 text-blue-600 rounded-full w-12 h-12 flex items-center justify-center transition-transform hover:scale-110 shadow-sm" aria-label="Dengarkan Suara">
+                <i class="fas fa-volume-up text-2xl"></i>
+            </button>
+
+            <!-- Menampilkan Huruf Besar & Kecil -->
+            <div class="flex items-baseline space-x-2">
+                <span id="display-letter" class="text-8xl sm:text-[10rem] font-black text-blue-500 leading-none">A</span>
+                <span id="display-letter-small" class="text-6xl sm:text-8xl font-black text-blue-400 leading-none">a</span>
+            </div>
+
+            <!-- Gambar / Emoji -->
+            <div id="display-image" class="text-8xl sm:text-[9rem] my-6 filter drop-shadow-lg">
+                🍎
+            </div>
+
+            <!-- Nama Benda -->
+            <h2 id="display-word" class="text-4xl sm:text-5xl font-extrabold text-orange-500 uppercase tracking-widest mt-2">
+                APEL
+            </h2>
+        </div>
+
+        <!-- Kontrol Navigasi (Prev / Next) -->
+        <div class="flex items-center justify-between w-full max-w-md mt-8 px-4">
+            <button onclick="prevLetter()" class="bg-rose-400 hover:bg-rose-500 text-white font-bold py-3 px-6 rounded-full shadow-lg transition-transform hover:-translate-x-1 flex items-center text-lg">
+                <i class="fas fa-arrow-left mr-2"></i> Sebelumnya
+            </button>
+            <button onclick="nextLetter()" class="bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 px-6 rounded-full shadow-lg transition-transform hover:translate-x-1 flex items-center text-lg">
+                Selanjutnya <i class="fas fa-arrow-right ml-2"></i>
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Pemilih Abjad (Grid bawah) -->
+    <footer class="w-full max-w-4xl mt-12 bg-white/80 backdrop-blur-sm rounded-2xl p-4 shadow-inner border-2 border-emerald-100">
+        <h3 class="text-center text-sm font-bold text-gray-500 mb-3 uppercase tracking-wider">Pilih Huruf</h3>
+        <div id="alphabet-grid" class="flex flex-wrap justify-center gap-2 sm:gap-3">
+            <!-- Tombol huruf akan dihasilkan oleh JavaScript -->
+        </div>
+    </footer>
+
+    <!-- Script JavaScript -->
+    <script>
+        // Data Abjad, Kata, dan Emoji
+        const alphabetData = [
+            { letter: 'A', word: 'Apel', icon: '🍎', color: 'text-red-500' },
+            { letter: 'B', word: 'Buku', icon: '📘', color: 'text-blue-500' },
+            { letter: 'C', word: 'Ceri', icon: '🍒', color: 'text-red-600' },
+            { letter: 'D', word: 'Domba', icon: '🐑', color: 'text-gray-500' },
+            { letter: 'E', word: 'Es Krim', icon: '🍦', color: 'text-pink-500' },
+            { letter: 'F', word: 'Foto', icon: '🖼️', color: 'text-yellow-600' },
+            { letter: 'G', word: 'Gajah', icon: '🐘', color: 'text-gray-600' },
+            { letter: 'H', word: 'Harimau', icon: '🐯', color: 'text-orange-500' },
+            { letter: 'I', word: 'Ikan', icon: '🐟', color: 'text-cyan-500' },
+            { letter: 'J', word: 'Jeruk', icon: '🍊', color: 'text-orange-400' },
+            { letter: 'K', word: 'Kucing', icon: '🐱', color: 'text-yellow-500' },
+            { letter: 'L', word: 'Lebah', icon: '🐝', color: 'text-yellow-400' },
+            { letter: 'M', word: 'Monyet', icon: '🐵', color: 'text-amber-700' },
+            { letter: 'N', word: 'Nanas', icon: '🍍', color: 'text-yellow-500' },
+            { letter: 'O', word: 'Obat', icon: '💊', color: 'text-red-400' },
+            { letter: 'P', word: 'Pisang', icon: '🍌', color: 'text-yellow-300' },
+            { letter: 'Q', word: 'Quran', icon: '📖', color: 'text-emerald-600' },
+            { letter: 'R', word: 'Rusa', icon: '🦌', color: 'text-amber-800' },
+            { letter: 'S', word: 'Sapi', icon: '🐮', color: 'text-gray-800' },
+            { letter: 'T', word: 'Topi', icon: '🧢', color: 'text-blue-600' },
+            { letter: 'U', word: 'Ular', icon: '🐍', color: 'text-green-500' },
+            { letter: 'V', word: 'Vas', icon: '🏺', color: 'text-orange-700' },
+            { letter: 'W', word: 'Wortel', icon: '🥕', color: 'text-orange-500' },
+            { letter: 'X', word: 'Xilofon', icon: '🎹', color: 'text-purple-500' },
+            { letter: 'Y', word: 'Yoyo', icon: '🪀', color: 'text-red-500' },
+            { letter: 'Z', word: 'Zebra', icon: '🦓', color: 'text-gray-900' }
+        ];
+
+        let currentIndex = 0;
+        let preferredVoice = null;
+        
+        // Elemen DOM
+        const displayLetter = document.getElementById('display-letter');
+        const displayLetterSmall = document.getElementById('display-letter-small');
+        const displayImage = document.getElementById('display-image');
+        const displayWord = document.getElementById('display-word');
+        const cardContainer = document.getElementById('card-container');
+        const alphabetGrid = document.getElementById('alphabet-grid');
+
+        // Memuat daftar suara yang tersedia di peramban (browser)
+        function loadVoices() {
+            const voices = window.speechSynthesis.getVoices();
+            // Filter suara berbahasa Indonesia
+            const idVoices = voices.filter(voice => voice.lang.includes('id'));
+            
+            if (idVoices.length > 0) {
+                // Mencari suara perempuan yang umum (Google Bahasa Indonesia biasanya perempuan, atau Gadis di Windows)
+                preferredVoice = idVoices.find(voice => 
+                    voice.name.includes('Google') || 
+                    voice.name.includes('Gadis') || 
+                    voice.name.toLowerCase().includes('female')
+                );
+                
+                // Jika tidak ketemu yang spesifik, gunakan suara Indonesia pertama yang tersedia
+                if (!preferredVoice) {
+                    preferredVoice = idVoices[0];
+                }
+            }
+        }
+
+        // Pemicu saat daftar suara selesai dimuat (penting untuk Google Chrome)
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+
+        // Fungsi inisialisasi
+        function init() {
+            createAlphabetGrid();
+            updateDisplay(0);
+            loadVoices(); // Coba muat suara saat inisialisasi
+        }
+
+        // Membuat tombol navigasi huruf di bawah
+        function createAlphabetGrid() {
+            alphabetData.forEach((item, index) => {
+                const btn = document.createElement('button');
+                btn.innerText = item.letter;
+                btn.className = `letter-btn w-10 h-10 sm:w-12 sm:h-12 rounded-lg font-bold text-lg sm:text-xl bg-gray-100 text-gray-700 hover:bg-blue-100 hover:text-blue-600 border border-gray-200`;
+                btn.id = `btn-${index}`;
+                btn.onclick = () => selectLetter(index);
+                alphabetGrid.appendChild(btn);
+            });
+        }
+
+        // Memperbarui tampilan kartu
+        function updateDisplay(index) {
+            const data = alphabetData[index];
+            
+            // Animasi ulang
+            cardContainer.classList.remove('animate-pop');
+            void cardContainer.offsetWidth; // trigger reflow
+            cardContainer.classList.add('animate-pop');
+
+            // Set konten
+            displayLetter.innerText = data.letter;
+            displayLetterSmall.innerText = data.letter.toLowerCase();
+            
+            // Mengatur warna dinamis untuk teks agar lebih menarik
+            displayLetter.className = `text-8xl sm:text-[10rem] font-black leading-none ${data.color}`;
+            displayLetterSmall.className = `text-6xl sm:text-8xl font-black leading-none opacity-80 ${data.color}`;
+            
+            displayImage.innerText = data.icon;
+            displayWord.innerText = data.word;
+
+            // Perbarui status aktif pada grid
+            document.querySelectorAll('.letter-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`btn-${index}`).classList.add('active');
+
+            currentIndex = index;
+            
+            // Otomatis memutar suara saat berganti (Opsional, diaktifkan dengan timer agar tidak tumpang tindih)
+            // setTimeout(() => playCurrentAudio(), 300); 
+        }
+
+        // Navigasi
+        function nextLetter() {
+            let nextIndex = (currentIndex + 1) % alphabetData.length;
+            updateDisplay(nextIndex);
+        }
+
+        function prevLetter() {
+            let prevIndex = (currentIndex - 1 + alphabetData.length) % alphabetData.length;
+            updateDisplay(prevIndex);
+        }
+
+        function selectLetter(index) {
+            updateDisplay(index);
+        }
+
+        // Text-to-Speech (Membacakan huruf dan kata)
+        function playCurrentAudio() {
+            const data = alphabetData[currentIndex];
+            // Format kalimat dengan koma agar intonasinya lebih alami dan berjeda: "A, Apel"
+            const textToSpeak = `${data.letter}, ${data.word}`;
+            
+            // Menghentikan suara yang sedang berjalan jika ada
+            window.speechSynthesis.cancel();
+            
+            const utterance = new SpeechSynthesisUtterance(textToSpeak);
+            utterance.lang = 'id-ID'; // Menggunakan suara bahasa Indonesia
+            
+            // Terapkan suara spesifik jika ditemukan
+            if (preferredVoice) {
+                utterance.voice = preferredVoice;
+            }
+
+            utterance.rate = 0.85;    // Diperlambat sedikit agar jelas
+            utterance.pitch = 1.2;    // Pitch ditingkatkan agar lebih mirip suara perempuan/ramah anak
+            
+            window.speechSynthesis.speak(utterance);
+        }
+
+        // Menambahkan dukungan keyboard panah kiri/kanan untuk navigasi
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextLetter();
+            if (e.key === 'ArrowLeft') prevLetter();
+        });
+
+        // Jalankan saat pertama kali dimuat
+        window.onload = init;
+    </script>
+</body>
+</html>
